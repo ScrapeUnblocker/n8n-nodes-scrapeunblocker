@@ -1715,6 +1715,10 @@ export const PLUGIN_OPERATIONS: Record<string, PluginOperation> = {
 				name: 'keyword',
 				param: 'keyword',
 			},
+			{
+				name: 'pages',
+				param: 'pages',
+			},
 		],
 		collectionFields: {
 			hl: {
