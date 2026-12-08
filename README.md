@@ -162,7 +162,7 @@ Each operation returns the site's data as clean JSON fields, one n8n item per re
 | **Google** | Search | Get the organic results, ads, AI Overview, People also ask, related searches, knowledge panel, news, videos, local and shopping results Google shows for a query | One item per result |
 | **Google** | Search Images | Find images that match a keyword, with links to the full-size image and the page it is on | One item per result |
 | **Google** | Search Jobs | Find job listings that Google collects from job boards and company sites | One item per result, Simplify |
-| **Google** | Search Local Businesses | Find businesses for a query such as coffee shops in a city, with rating, address, phone and website | One item per result, Simplify |
+| **Google** | Search Local Businesses | Find businesses for a query such as coffee shops in a city, with rating, address, phone and website. Result Pages (1-10, about 20 businesses each) collects more pages in one call | One item per result, Simplify |
 | **Google** | Get Place | Get the full details of one Google Maps place: address, phone, opening hours, rating and more | One item, Simplify |
 | **Google** | Search Shopping | Find products with their prices, stores and ratings on Google Shopping | One item per result |
 | **Google** | Get Trends | Compare search interest in up to 5 terms over time and by region, with related queries | One item, Simplify |
@@ -304,3 +304,4 @@ n8n 2.8.3 and above
 - 0.5.1: Get Page Source stops with a clear error when both Parsed Data and List Elements are on (the API now refuses the pair with 422; before, List Elements silently won)
 - 0.6.0: Get Page Source: Capture API Calls (XHR) returns the page's own XHR/fetch responses whose URL contains a fragment, next to the HTML (`{ html, xhr, xhr_truncated, proxy }`)
 - 0.7.0: New Web Page operation Take Screenshot: a PNG or JPEG screenshot of any page as binary data, with `{ url, format, width, height, clipped, originStatus }`, the visible window or the full page (Full Page), and the same country and browser step options as Get Page Source
+- 0.8.0: Google Search Local Businesses: Result Pages (1-10) collects more result pages in one call, about 20 businesses each, merged without repeats; each page that brings new businesses is one billed call

@@ -1130,7 +1130,7 @@
           "Plugins"
         ],
         "summary": "Scrape Google Local business listings",
-        "description": "Runs a Google Local (`tbm=lcl`) search for `keyword` and returns up to ~20 businesses as JSON: `name`, `rating`, `reviews`, `price`, `category`, `address`, `phone`, `website`, `hours`, and a top `review_snippet`. `phone` and `website` are null when Google does not render them for that result - service businesses (plumbers, contractors) almost always carry both. Local results are location-sensitive - set `proxy_country` (and optionally `gl`/`hl`) to target a market.",
+        "description": "Runs a Google Local (`tbm=lcl`) search for `keyword` and returns ~20 businesses per page as JSON: `name`, `rating`, `reviews`, `price`, `category`, `address`, `phone`, `website`, `hours`, and a top `review_snippet`. Set `pages` (up to 10) to get more: the pages are merged without repeats and each page that returned new businesses is billed as one request (`pagesFetched`). `phone` and `website` are null when Google does not render them for that result - service businesses (plumbers, contractors) almost always carry both. Local results are location-sensitive - set `proxy_country` (and optionally `gl`/`hl`) to target a market.",
         "operationId": "google_local_maps_google_local_post",
         "parameters": [
           {
@@ -1191,11 +1191,25 @@
               "title": "Gl"
             },
             "description": "Google country of search, ISO-2 lowercase, e.g. 'us', 'de'."
+          },
+          {
+            "name": "pages",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 10,
+              "minimum": 1,
+              "description": "How many result pages to fetch (~20 businesses each), merged into one `results` list without repeats. Each page that returns new businesses is billed as one request; `pagesFetched` shows how many were. A search can run out of results before `pages`.",
+              "default": 1,
+              "title": "Pages"
+            },
+            "description": "How many result pages to fetch (~20 businesses each), merged into one `results` list without repeats. Each page that returns new businesses is billed as one request; `pagesFetched` shows how many were. A search can run out of results before `pages`."
           }
         ],
         "responses": {
           "200": {
-            "description": "JSON with a `results` array of local businesses.",
+            "description": "JSON with a `results` array of local businesses and `pagesFetched`, the number of pages billed.",
             "content": {
               "application/json": {
                 "schema": {}
@@ -1223,6 +1237,9 @@
           {
             "ScrapeUnblockerKey": []
           }
+        ],
+        "x-zeroclick-services": [
+          "local-businesses"
         ]
       }
     },

@@ -14175,8 +14175,25 @@ export const pluginProperties: INodeProperties[] = [
 		required: true,
 		default: '',
 		placeholder: 'e.g. coffee shops in chicago',
+		description: 'What and where to search, as you would type it into Google',
+		displayOptions: {
+			show: {
+				resource: ['google'],
+				operation: ['searchLocalBusinesses'],
+			},
+		},
+	},
+	{
+		displayName: 'Result Pages',
+		name: 'pages',
+		type: 'number',
+		typeOptions: {
+			minValue: 1,
+			maxValue: 10,
+		},
+		default: 1,
 		description:
-			'What and where to search, as you would type it into Google. Returns up to about 20 businesses.',
+			'How many result pages to fetch, about 20 businesses each, merged without repeats. Each page that brings new businesses is one billed call.',
 		displayOptions: {
 			show: {
 				resource: ['google'],
