@@ -43,13 +43,16 @@ function targetGoneStatus(status: number, originStatus: unknown): number | null 
 
 // The Web Page operations that show each parameter; any other parameter is Get Page Source only.
 // Get Markdown has no Parsed Data or List Elements: the API refuses them with markdown (422).
+// Take Screenshot has none of the other output formats either (422 with screenshot).
 const WEB_PAGE_OPERATIONS: Record<string, string[]> = {
-	url: ['getImage', 'getMarkdown', 'getPageSource'],
-	proxy_country: ['getImage', 'getMarkdown', 'getPageSource'],
+	url: ['getImage', 'getMarkdown', 'getPageSource', 'takeScreenshot'],
+	proxy_country: ['getImage', 'getMarkdown', 'getPageSource', 'takeScreenshot'],
 	main_content_only: ['getMarkdown'],
 	method: ['getMarkdown', 'getPageSource'],
 	value: ['getMarkdown', 'getPageSource'],
-	steps: ['getMarkdown', 'getPageSource'],
+	steps: ['getMarkdown', 'getPageSource', 'takeScreenshot'],
+	screenshot_full_page: ['takeScreenshot'],
+	screenshot_format: ['takeScreenshot'],
 };
 
 /** The Web Page parameters keep the API's query keys as names, as before resources existed. */
@@ -148,6 +151,13 @@ export class ScrapeUnblocker implements INodeType {
 						description: "Fetch any page's HTML (or structured JSON) past anti-bot protection",
 						action: 'Get page source',
 					},
+					{
+						name: 'Take Screenshot',
+						value: 'takeScreenshot',
+						description:
+							'Take a PNG or JPEG screenshot of any page past anti-bot protection, as rendered in a real browser',
+						action: 'Take screenshot',
+					},
 				],
 				default: 'getPageSource',
 			},
@@ -218,6 +228,26 @@ export class ScrapeUnblocker implements INodeType {
 							"Whether to keep only the page's main content and drop navigation, the site header, footer and sidebars. Turn off to convert the whole page.",
 					},
 					{
+						displayName: 'Full Page',
+						name: 'screenshot_full_page',
+						type: 'boolean',
+						default: false,
+						description:
+							'Whether to capture the whole scrollable page instead of the visible browser window. The page is scrolled once first so images that load on scroll are on it. Pages taller than 16,000 px are cut there (clipped is then true).',
+					},
+					{
+						displayName: 'Image Format',
+						name: 'screenshot_format',
+						type: 'options',
+						default: 'png',
+						description:
+							'PNG is lossless, JPEG is smaller. A PNG over 10 MB comes back as a JPEG; the format field says which.',
+						options: [
+							{ name: 'JPEG', value: 'jpeg' },
+							{ name: 'PNG', value: 'png' },
+						] as INodePropertyOptions[],
+					},
+					{
 						displayName: 'Wait for Element Method',
 						name: 'method',
 						type: 'options',
@@ -261,7 +291,7 @@ export class ScrapeUnblocker implements INodeType {
 						placeholder:
 							'[{"action":"wait_for","selector":".main-content"},{"action":"click","selector":"#load-more"}]',
 						description:
-							'A JSON array of browser actions to run in a real browser after the page loads, before the HTML is captured. Supported actions: wait_for, wait_for_text, wait, click, type, select, press_key, scroll. Leave empty to skip. A failing step returns an HTTP 422 error describing which step failed.',
+							'A JSON array of browser actions to run in a real browser after the page loads, before the HTML (or the screenshot) is captured. Supported actions: wait_for, wait_for_text, wait, click, type, select, press_key, scroll. Leave empty to skip. A failing step returns an HTTP 422 error describing which step failed.',
 					},
 					{
 						displayName: 'List Elements',
@@ -317,6 +347,10 @@ export class ScrapeUnblocker implements INodeType {
 				}
 				if (operation === 'getMarkdown') {
 					returnData.push(await getMarkdown.call(this, i));
+					continue;
+				}
+				if (operation === 'takeScreenshot') {
+					returnData.push(await takeScreenshot.call(this, i));
 					continue;
 				}
 
@@ -593,4 +627,140 @@ async function getImage(this: IExecuteFunctions, itemIndex: number): Promise<INo
 		binary: { data: binary },
 		pairedItem: itemIndex,
 	};
+}
+
+// The image types /getPageSource answers a screenshot with: the item's `format` and the file extension.
+const SCREENSHOT_TYPES: Record<string, { format: string; extension: string }> = {
+	'image/png': { format: 'png', extension: 'png' },
+	'image/jpeg': { format: 'jpeg', extension: 'jpg' },
+};
+
+/** A file name for a page's screenshot from its host and path, e.g. `books.toscrape.com-catalogue.png`. */
+function screenshotFileName(url: string, extension: string): string {
+	const page = url
+		.replace(/^[a-z][a-z0-9+.-]*:\/\//i, '')
+		.split(/[?#]/)[0]
+		.replace(/\.(html?|php|aspx?)$/i, '');
+	const base = page
+		.replace(/[^a-z0-9.]+/gi, '-')
+		.replace(/^[-.]+|[-.]+$/g, '')
+		.slice(0, 100);
+	return `${base || 'screenshot'}.${extension}`;
+}
+
+/**
+ * The API's explanation of a failed screenshot call. A browser step that is invalid or failed
+ * is named by its position in the list (from 1), with the reason.
+ */
+function screenshotErrorMessage(text: string): string {
+	try {
+		const parsed: unknown = JSON.parse(text);
+		if (typeof parsed === 'object' && parsed !== null) {
+			const outer = parsed as IDataObject;
+			const body =
+				typeof outer.detail === 'object' && outer.detail !== null
+					? (outer.detail as IDataObject)
+					: outer;
+			if (typeof body.step_index === 'number') {
+				const action = typeof body.action === 'string' ? ` (${body.action})` : '';
+				const reason = body.reason ?? body.detail ?? body.error;
+				return `Browser step ${body.step_index + 1}${action} failed: ${String(reason)}`;
+			}
+		}
+	} catch {
+		// Not JSON: errorMessage reads it as text.
+	}
+	return errorMessage(text);
+}
+
+/** What to do next after a failed screenshot call. */
+function screenshotErrorHint(status: number, refused: boolean): string {
+	if (refused) {
+		return 'The API does not fetch this kind of page, so retrying returns the same answer';
+	}
+	if (status === 403) {
+		return 'The site blocked the request. Blocked calls are not billed, so you can run the node again.';
+	}
+	return errorHint(status);
+}
+
+/**
+ * Takes a screenshot of one page through `/getPageSource?screenshot=true` and returns the image
+ * as binary data with `{ url, format, width, height, clipped, originStatus }`. A missing page
+ * (the site's 404/410) is delivered too: the image shows the site's own error page.
+ */
+async function takeScreenshot(
+	this: IExecuteFunctions,
+	itemIndex: number,
+): Promise<INodeExecutionData> {
+	const qs = pageQuery.call(this, itemIndex);
+	const url = qs.url as string;
+	qs.screenshot = true;
+	qs.screenshot_full_page = this.getNodeParameter('screenshot_full_page', itemIndex, false) as boolean;
+	qs.screenshot_format = this.getNodeParameter('screenshot_format', itemIndex, 'png') as string;
+	const response = (await this.helpers.httpRequestWithAuthentication.call(
+		this,
+		'scrapeUnblockerApi',
+		{
+			method: 'POST',
+			url: `${API_URL}/getPageSource`,
+			qs,
+			encoding: 'arraybuffer',
+			returnFullResponse: true,
+			ignoreHttpStatusErrors: true,
+		},
+	)) as IN8nHttpFullResponse;
+	const headers = response.headers ?? {};
+	const body = Buffer.from(response.body as ArrayBuffer);
+	const originHeader = headers['x-origin-status'];
+	const gone = targetGoneStatus(response.statusCode, originHeader);
+	const delivered = response.statusCode < 400 || (gone !== null && originHeader !== undefined);
+	if (!delivered) {
+		const message = screenshotErrorMessage(body.toString('utf8'));
+		throw new NodeApiError(
+			this.getNode(),
+			{ message, httpCode: String(response.statusCode) } as JsonObject,
+			{
+				itemIndex,
+				httpCode: String(response.statusCode),
+				message,
+				description: screenshotErrorHint(
+					response.statusCode,
+					headerValue(headers['x-su-error-code']) !== '',
+				),
+			},
+		);
+	}
+	const mimeType = headerValue(headers['content-type']).split(';')[0].trim().toLowerCase();
+	const type = SCREENSHOT_TYPES[mimeType];
+	if (!type) {
+		throw new NodeOperationError(
+			this.getNode(),
+			`The API answered with ${mimeType || 'no content type'} instead of a screenshot`,
+			{
+				itemIndex,
+				description: 'The screenshot could not be read. Run the node again in a few minutes.',
+			},
+		);
+	}
+	const binary = await this.helpers.prepareBinaryData(
+		body,
+		screenshotFileName(url, type.extension),
+		mimeType,
+	);
+	const json: IDataObject = {
+		url,
+		format: type.format,
+		width: Number(headerValue(headers['x-screenshot-width'])) || null,
+		height: Number(headerValue(headers['x-screenshot-height'])) || null,
+		clipped: headerValue(headers['x-screenshot-clipped']).toLowerCase() === 'true',
+		originStatus: Number(headerValue(originHeader)) || response.statusCode,
+	};
+	if (gone !== null) {
+		json.pageNotFound = true;
+		json.message =
+			`The target page does not exist: it answered HTTP ${gone}. The screenshot shows the ` +
+			"website's own error page. The call was billed, and retrying returns the same result.";
+	}
+	return { json, binary: { data: binary }, pairedItem: itemIndex };
 }
