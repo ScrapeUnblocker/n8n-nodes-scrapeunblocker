@@ -110,6 +110,59 @@ const CORE_TESTS = [
 		minItems: 1,
 		expectText: { pageNotFound: ['true'], originStatus: ['404'], markdown: ['404'] },
 	},
+	{
+		key: 'webPage:takeScreenshot',
+		resource: 'webPage',
+		operation: 'takeScreenshot',
+		params: { url: 'https://books.toscrape.com/' },
+		minItems: 1,
+		maxItems: 1,
+		expectBinary: true,
+		expectText: { format: ['png'], width: ['1280'], height: ['720'], clipped: ['false'], originStatus: ['200'] },
+	},
+	{
+		key: 'webPage:takeScreenshotFullPageJpeg',
+		resource: 'webPage',
+		operation: 'takeScreenshot',
+		params: {
+			url: 'https://books.toscrape.com/catalogue/a-light-in-the-attic_1000/index.html',
+			screenshot_full_page: true,
+			screenshot_format: 'jpeg',
+			steps: '[{"action":"wait_for","selector":".product_main h1"}]',
+		},
+		minItems: 1,
+		expectBinary: true,
+		expectText: { format: ['jpeg'], originStatus: ['200'] },
+	},
+	{
+		key: 'webPage:takeScreenshotMissingPage',
+		resource: 'webPage',
+		operation: 'takeScreenshot',
+		params: { url: 'https://books.toscrape.com/no-such-page.html' },
+		minItems: 1,
+		expectBinary: true,
+		expectText: { pageNotFound: ['true'], originStatus: ['404'] },
+	},
+	{
+		key: 'webPage:takeScreenshotStepFails',
+		resource: 'webPage',
+		operation: 'takeScreenshot',
+		params: {
+			url: 'https://books.toscrape.com/',
+			steps: '[{"action":"wait_for","selector":"#no-such-element","timeout_ms":1500}]',
+		},
+		expectError: 'Browser step 1 (wait_for) failed',
+	},
+	// `onError`: the node's error setting; continueRegularOutput is "Continue On Fail".
+	{
+		key: 'webPage:takeScreenshotContinueOnFail',
+		resource: 'webPage',
+		operation: 'takeScreenshot',
+		onError: 'continueRegularOutput',
+		params: { url: 'https://books.toscrape.com/', steps: '[{"action":"fly"}]' },
+		minItems: 1,
+		expectText: { error: ["Browser step 1 failed: unknown action 'fly'"] },
+	},
 ];
 
 function loadTests(filters) {
@@ -142,6 +195,7 @@ async function createWorkflow(test, credentialId) {
 				typeVersion: 1,
 				position: [220, 0],
 				credentials: { scrapeUnblockerApi: { id: credentialId, name: 'ScrapeUnblocker' } },
+				...(test.onError ? { onError: test.onError } : {}),
 			},
 		],
 		connections: { Start: { main: [[{ node: 'Node', type: 'main', index: 0 }]] } },

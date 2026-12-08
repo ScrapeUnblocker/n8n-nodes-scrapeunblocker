@@ -1,6 +1,6 @@
 # n8n-nodes-scrapeunblocker
 
-This is an n8n community node. It lets you use the ScrapeUnblocker API in your n8n workflows: fetch any web page past captchas and anti-bot systems, as HTML or as clean Markdown for LLMs and AI agents, or get ready-made structured data (products, listings, jobs, reviews, profiles, search results) from Amazon, eBay, Google, TikTok, YouTube, LinkedIn, Zillow, Booking.com and many more sites.
+This is an n8n community node. It lets you use the ScrapeUnblocker API in your n8n workflows: fetch any web page past captchas and anti-bot systems, as HTML, as clean Markdown for LLMs and AI agents or as a screenshot, or get ready-made structured data (products, listings, jobs, reviews, profiles, search results) from Amazon, eBay, Google, TikTok, YouTube, LinkedIn, Zillow, Booking.com and many more sites.
 
 [n8n](https://n8n.io/) is a [fair-code licensed](https://docs.n8n.io/reference/license/) workflow automation platform.
 
@@ -103,6 +103,20 @@ Parsed Data and List Elements are not offered here, because each returns its own
 #### Get Image (`POST /getImage`)
 
 Downloads one image from a site that blocks direct downloads and returns it in the item's binary data (`data`) exactly as the image host serves it - the original format (JPEG, PNG, WebP, AVIF, GIF, SVG, ...), nothing re-encoded - with `url`, `fileName`, `mimeType` and `fileSize` in the JSON. The file extension follows the image's type. An image that does not exist (its host answers 404/410) comes back as an item with `imageNotFound: true` and `originStatus`, not as an error. Parameters: **URL** of the image (not the page it is on) and **Browse From Country**.
+
+#### Take Screenshot (`POST /getPageSource?screenshot=true`)
+
+Takes a screenshot of a webpage as our real browser renders it, past anti-bot protection, after the page loads and after your **Browser Steps** (so steps can close a cookie banner or open a tab first). The image is in the item's binary data (`data`), named after the page (e.g. `books.toscrape.com-catalogue.png`), and the JSON is `{ url, format, width, height, clipped, originStatus }`. The call is billed like Get Page Source; a blocked page or a screenshot that could not be taken is not billed and fails the node (or, with **Continue On Fail**, outputs an item with `error`).
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| **URL** | string | Yes | The URL of the webpage to take a screenshot of. |
+| **Browse From Country** | string | No | The country the site is opened from. If not set, a European country is picked. |
+| **Full Page** | boolean | No | Off by default: the visible browser window (1280 x 720). Turn it on for the whole scrollable page; it is scrolled once first, so images that load on scroll are on it. Pages taller than 16,000 px are cut there, and `clipped` is then `true`. |
+| **Image Format** | string | No | `png` (default, lossless) or `jpeg` (smaller). A PNG over 10 MB comes back as a JPEG; `format` and the binary's MIME type say which. |
+| **Browser Steps** | json | No | Browser actions run after the page loads, before the screenshot is taken. See [Browser steps](#browser-steps). A step that fails stops the node with the step's position, action and reason. |
+
+A page that does not exist (the website answers HTTP 404 or 410) is still a screenshot - of the site's own error page - with `originStatus`, `pageNotFound: true` and a `message`; it is billed like any delivered page.
 
 ### Structured data from popular sites
 
@@ -289,3 +303,4 @@ n8n 2.8.3 and above
 - 0.5.0: Google Search: Full URLs option to wait until Google gives out every result's real URL (the call takes up to about 40 seconds longer, billed the same)
 - 0.5.1: Get Page Source stops with a clear error when both Parsed Data and List Elements are on (the API now refuses the pair with 422; before, List Elements silently won)
 - 0.6.0: Get Page Source: Capture API Calls (XHR) returns the page's own XHR/fetch responses whose URL contains a fragment, next to the HTML (`{ html, xhr, xhr_truncated, proxy }`)
+- 0.7.0: New Web Page operation Take Screenshot: a PNG or JPEG screenshot of any page as binary data, with `{ url, format, width, height, clipped, originStatus }`, the visible window or the full page (Full Page), and the same country and browser step options as Get Page Source
