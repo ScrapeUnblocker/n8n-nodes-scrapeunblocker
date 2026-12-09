@@ -159,7 +159,7 @@
           "Scraping"
         ],
         "summary": "Scrape a Google search SERP for organic + ad results",
-        "description": "Runs a Google web search for `keyword` and returns a normalized JSON structure with `topAds`, `bottomAds`, `organic` results, `totalResults`, `aiOverview` (Google's AI-written summary as `text` and `markdown`, the hostnames it cites as `sources`, and the cited pages as `references` with title, real URL, source, domain and snippet; `null` when the search has none), and the proxy country actually used. Set `pages_to_check` 1-10 to paginate. `wait_after_load` adds a delay after the SERP loads.",
+        "description": "Runs a Google web search for `keyword` and returns a normalized JSON structure with `organic` results (`title`, real `url`, `description`, `position`, `displayedUrl`, `domain`, `source` - the site's name - `date` when Google shows one, `favicon`, `sitelinks` [{`title`, `url`, `description`}], `rating` {`value`, `max`, `reviews`, `url`}, `richSnippet` - the extra facts line under the snippet - and `thumbnail`; each always present, `[]` or `null` when Google shows none), `topAds` / `bottomAds` (`title`, `url`, `description`, `position`, `displayedUrl`, `domain`, `advertiser`, `favicon`, `sitelinks`; a sitelink behind an ad click tracker has `url` `null`), `totalResults`, `aiOverview` (Google's AI-written summary as `text` and `markdown`, the hostnames it cites as `sources`, and the cited pages as `references` with title, real URL, source, domain and snippet; `null` when the search has none), and the proxy country and `language` actually used. The first page's other blocks come too, each empty (`[]`) or `null` when the page has none: `peopleAlsoAsk` (`question`), `relatedSearches` (the suggested searches, as strings), `relatedSearchLinks` (the same searches as {`query`, `url`}), `knowledgeGraph` (`title`, `subtitle`, `description`, `source` {`name`, `url`}, `attributes` - the panel's labelled facts), `topStories` (`title`, `url`, `source`, `date`, `publishedAt`), `videos` (`title`, `url`, `platform`, `channel`, `date`, `duration`, `views`), `shortVideos` (`title`, `url`, `platform`, `channel`, `duration`), `images` (`title`, `url` of the page, `source`, `imageUrl`), `discussions` (social posts and forum threads: `title`, `url`, `platform`, `author`, `date`, `publishedAt`, `engagement`, `duration`), `localResults` (the map pack, same fields as `/maps/google-local`), `relatedWebsites` (`title`, `url`, `domain`, `source`, ...), `hotels` (`name`, `price`, `priceRaw`, `currency`, `rating`, `ratingMax`, `reviews`, `stars`, `source`, `url`, ...), `shoppingResults` (product cards: `title`, `price`, `currency`, `merchant`, `rating`, `reviewCount`, ...), `sponsoredProducts` (shopping ads, the same fields and `domain`; `url` is null because an ad links through Google's click tracker) and `spellingCorrection` (`type`, `query`). Links of `videos`, `shortVideos`, `discussions` and `relatedWebsites` are Google's redirect links unless `full_urls=true`, which follows them to the real page too. Every block is read the same way whatever `language` the page is in. Set `pages_to_check` 1-10 to paginate. `wait_after_load` adds a delay after the SERP loads.",
         "operationId": "run_serp_serpApi_post",
         "parameters": [
           {
@@ -230,11 +230,22 @@
             "required": false,
             "schema": {
               "type": "boolean",
-              "description": "Wait until Google gives out every result's real URL. Google releases a results page's links a few at a time, the last ones up to about 40 seconds after the search. Without this flag the call returns sooner, and a result whose link has not come yet has the site's home page as its `url` (or a Google redirect link when Google shows no site). With it, the call takes up to about 40 seconds longer. Billed the same.",
+              "description": "Wait until Google gives out every result's real URL. Google releases a results page's links a few at a time, the last ones up to about 40 seconds after the search. Without this flag the call returns sooner, and a result whose link has not come yet has the site's home page as its `url` (or a Google redirect link when Google shows no site). With it, the call takes up to about 40 seconds longer, and the links of the page's video, short video, discussion and related-website cards are followed to the real page as well. Billed the same.",
               "default": false,
               "title": "Full Urls"
             },
-            "description": "Wait until Google gives out every result's real URL. Google releases a results page's links a few at a time, the last ones up to about 40 seconds after the search. Without this flag the call returns sooner, and a result whose link has not come yet has the site's home page as its `url` (or a Google redirect link when Google shows no site). With it, the call takes up to about 40 seconds longer. Billed the same."
+            "description": "Wait until Google gives out every result's real URL. Google releases a results page's links a few at a time, the last ones up to about 40 seconds after the search. Without this flag the call returns sooner, and a result whose link has not come yet has the site's home page as its `url` (or a Google redirect link when Google shows no site). With it, the call takes up to about 40 seconds longer, and the links of the page's video, short video, discussion and related-website cards are followed to the real page as well. Billed the same."
+          },
+          {
+            "name": "language",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "Language of the Google interface, as a language code: `de`, `fr`, `pt-BR`, `zh-TW` (Google's `hl`). English when omitted. It is more than the labels: Google ranks by it too, so `language=de` with `proxy_country=de` returns what a German user sees (German Wikipedia, the brand's German accounts). The response says which language was used. A value that is not a language code answers 422.",
+              "title": "Language"
+            },
+            "description": "Language of the Google interface, as a language code: `de`, `fr`, `pt-BR`, `zh-TW` (Google's `hl`). English when omitted. It is more than the labels: Google ranks by it too, so `language=de` with `proxy_country=de` returns what a German user sees (German Wikipedia, the brand's German accounts). The response says which language was used. A value that is not a language code answers 422."
           }
         ],
         "responses": {

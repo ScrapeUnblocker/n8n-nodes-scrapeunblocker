@@ -677,7 +677,7 @@ export const pluginProperties: INodeProperties[] = [
 				name: 'Search',
 				value: 'search',
 				description:
-					'Get the organic results, ads, AI Overview, People also ask, related searches, knowledge panel, news, videos, local and shopping results Google shows for a query',
+					'Get the organic results, ads, AI Overview, People also ask, related searches, knowledge panel, news, videos, short videos, images, discussions, local results, related websites, hotels, shopping results and sponsored products Google shows for a query',
 				action: 'Search google',
 			},
 			{
@@ -13537,8 +13537,17 @@ export const pluginProperties: INodeProperties[] = [
 				type: 'boolean',
 				default: false,
 				description:
-					"Whether to wait until Google gives out every result's real URL. Google releases a results page's links a few at a time, the last ones up to about 40 seconds after the search. Without this, a result whose link has not come yet has the site's home page as its URL (or a Google redirect link when Google shows no site). Turn it on when you need the exact page of every result.",
+					"Whether to wait until Google gives out every result's real URL. Google releases a results page's links a few at a time, the last ones up to about 40 seconds after the search. Without this, a result whose link has not come yet has the site's home page as its URL (or a Google redirect link when Google shows no site). It also follows the links of video, short video, discussion and related website cards to the real page. Turn it on when you need the exact page of every result.",
 				hint: 'The call takes up to about 40 seconds longer. Billed the same.',
+			},
+			{
+				displayName: 'Language',
+				name: 'language',
+				type: 'string',
+				default: '',
+				placeholder: 'e.g. de',
+				description:
+					"Language of the Google interface, as a language code such as de, fr, pt-BR or zh-TW (Google's hl). Google ranks by it too, so de with Browse From Country set to Germany returns what a German user sees (German Wikipedia, the brand's German accounts). Empty means English. A value that is not a language code is refused by the API.",
 			},
 		],
 	},

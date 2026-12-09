@@ -159,7 +159,7 @@ Each operation returns the site's data as clean JSON fields, one n8n item per re
 | **Glassdoor** | Search Jobs | Find job listings with salary estimates that match a keyword | One item per result, Simplify |
 | **Glassdoor** | Get Reviews | Read what employees say about a company: ratings, pros and cons | One item per result, Simplify |
 | **Glassdoor** | Get Salaries | Pay ranges at a company for each job title, most-reported titles first | One item per result |
-| **Google** | Search | Get the organic results, ads, AI Overview, People also ask, related searches, knowledge panel, news, videos, local and shopping results Google shows for a query | One item per result |
+| **Google** | Search | Get the organic results, ads, AI Overview, People also ask, related searches, knowledge panel, news, videos, short videos, images, discussions, local results, related websites, hotels, shopping results and sponsored products Google shows for a query | One item per result |
 | **Google** | Search Images | Find images that match a keyword, with links to the full-size image and the page it is on | One item per result |
 | **Google** | Search Jobs | Find job listings that Google collects from job boards and company sites | One item per result, Simplify |
 | **Google** | Search Local Businesses | Find businesses for a query such as coffee shops in a city, with rating, address, phone and website. Result Pages (1-10, about 20 businesses each) collects more pages in one call | One item per result, Simplify |
@@ -222,7 +222,9 @@ Each operation returns the site's data as clean JSON fields, one n8n item per re
 | **Zillow** | Get Property | Get the full record of one home, with price and tax history, schools, facts and photos | One item, Simplify |
 <!-- plugins:end -->
 
-**Google Search: Full URLs.** Google gives out a results page's links a few at a time, the last ones up to about 40 seconds after the search. By default the search returns sooner, and a result whose link has not come yet has the site's home page as its `url` (or a Google redirect link when Google shows no site). Turn on **Full URLs** under **Options** when you need the exact page of every result: the call then takes up to about 40 seconds longer and is billed the same.
+**Google Search: Full URLs.** Google gives out a results page's links a few at a time, the last ones up to about 40 seconds after the search. By default the search returns sooner, and a result whose link has not come yet has the site's home page as its `url` (or a Google redirect link when Google shows no site). Turn on **Full URLs** under **Options** when you need the exact page of every result: the call then takes up to about 40 seconds longer and is billed the same. It also follows the links of video, short video, discussion and related website cards to the real page.
+
+**Google Search: Language.** Set **Language** under **Options** to a language code such as `de`, `fr`, `pt-BR` or `zh-TW` for the language of the Google interface (English when empty). Google ranks by it too, so `de` with **Browse From Country** set to Germany returns what a German user sees. Search also outputs the page's short videos (`short_video`), images (`image`), discussions and forum threads (`discussion`), related websites (`related_website`), hotels (`hotel`) and sponsored products (`sponsored_product`) as items.
 
 ## Example workflow
 
@@ -305,3 +307,4 @@ n8n 2.8.3 and above
 - 0.6.0: Get Page Source: Capture API Calls (XHR) returns the page's own XHR/fetch responses whose URL contains a fragment, next to the HTML (`{ html, xhr, xhr_truncated, proxy }`)
 - 0.7.0: New Web Page operation Take Screenshot: a PNG or JPEG screenshot of any page as binary data, with `{ url, format, width, height, clipped, originStatus }`, the visible window or the full page (Full Page), and the same country and browser step options as Get Page Source
 - 0.8.0: Google Search Local Businesses: Result Pages (1-10) collects more result pages in one call, about 20 businesses each, merged without repeats; each page that brings new businesses is one billed call
+- 0.9.0: Google Search: Language option (the language of the Google interface, a language code such as `de` or `pt-BR`; Google ranks by it too). Search also outputs the page's short videos, images, discussions, related websites, hotels and sponsored products as items, tagged `short_video`, `image`, `discussion`, `related_website`, `hotel` and `sponsored_product`; Full URLs also follows video, short video, discussion and related website card links to the real page

@@ -1569,6 +1569,10 @@ export const PLUGIN_OPERATIONS: Record<string, PluginOperation> = {
 				param: 'full_urls',
 				skipFalse: true,
 			},
+			language: {
+				name: 'language',
+				param: 'language',
+			},
 		},
 		listKeys: [
 			{
@@ -1608,12 +1612,36 @@ export const PLUGIN_OPERATIONS: Record<string, PluginOperation> = {
 				type: 'video',
 			},
 			{
+				key: 'shortVideos',
+				type: 'short_video',
+			},
+			{
+				key: 'images',
+				type: 'image',
+			},
+			{
+				key: 'discussions',
+				type: 'discussion',
+			},
+			{
 				key: 'localResults',
 				type: 'local_result',
 			},
 			{
+				key: 'relatedWebsites',
+				type: 'related_website',
+			},
+			{
+				key: 'hotels',
+				type: 'hotel',
+			},
+			{
 				key: 'shoppingResults',
 				type: 'shopping_result',
+			},
+			{
+				key: 'sponsoredProducts',
+				type: 'sponsored_product',
 			},
 		],
 	},
